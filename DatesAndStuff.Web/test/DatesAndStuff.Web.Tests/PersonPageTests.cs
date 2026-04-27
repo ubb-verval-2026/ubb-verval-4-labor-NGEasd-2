@@ -101,6 +101,7 @@ public class PersonPageTests
     [TestCase(5)]
     [TestCase(-5)]
     [TestCase(10)]
+    [TestCase(-10)]
     [TestCase(19)]
     [TestCase(-3)]
     public void Person_SalaryIncrease_ShouldIncrease(int percentage)
