@@ -97,8 +97,14 @@ public class PersonPageTests
         Assert.That(verificationErrors.ToString(), Is.EqualTo(""));
     }
 
-    [Test]
-    public void Person_SalaryIncrease_ShouldIncrease()
+    [TestCase(0)]
+    [TestCase(5)]
+    [TestCase(-5)]
+    [TestCase(10)]
+    [TestCase(-10)]
+    [TestCase(19)]
+    [TestCase(-3)]
+    public void Person_SalaryIncrease_ShouldIncrease(int percentage)
     {
         // Arrange
         driver.Navigate().GoToUrl(BaseURL);
@@ -108,18 +114,87 @@ public class PersonPageTests
 
         var input = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='SalaryIncreasePercentageInput']")));
         input.Clear();
-        input.SendKeys("5");
+        input.SendKeys(percentage.ToString());
 
         // Act
         var submitButton = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='SalaryIncreaseSubmitButton']")));
         submitButton.Click();
 
-
         // Assert
         var salaryLabel = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='DisplayedSalary']")));
         var salaryAfterSubmission = double.Parse(salaryLabel.Text);
-        salaryAfterSubmission.Should().BeApproximately(5250, 0.001);
+
+        var expectedResult = 5000 * (100 + percentage) / 100;
+        salaryAfterSubmission.Should().BeApproximately(expectedResult, 0.001);
     }
+
+    [TestCase(-11)]
+    [TestCase(-13)]
+    [TestCase(-15)]
+    [TestCase(-20)]
+    [TestCase(-19)]
+    [TestCase(-31)]
+    public void Person_SalaryDecreaseUnderTen_ShouldResultErrorMessages(int percentage)
+    {
+        // Arrange
+        driver.Navigate().GoToUrl(BaseURL);
+        driver.FindElement(By.XPath("//*[@data-test='PersonPageNavigation']")).Click();
+
+        var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(5));
+
+        var input = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='SalaryIncreasePercentageInput']")));
+        input.Clear();
+        input.SendKeys(percentage.ToString());
+
+        // Act
+        var submitButton = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='SalaryIncreaseSubmitButton']")));
+        submitButton.Click();
+
+        // Assert
+        /*
+        var salaryLabel = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='DisplayedSalary']")));
+        var salaryAfterSubmission = double.Parse(salaryLabel.Text);
+
+        var expectedResult = 5000 * (100 + percentage) / 100;
+        salaryAfterSubmission.Should().BeApproximately(expectedResult, 0.001);
+        */
+
+        var topErrorElement = wait.Until(ExpectedConditions.ElementExists(By.XPath("//ul[@class='validation-errors']/li[@class='validation-message']")));
+        var topErrorText = topErrorElement.Text;
+
+        var fieldErrorElement = wait.Until(ExpectedConditions.ElementExists(By.XPath("//div[@class='validation-message']")));
+        var fieldErrorText = fieldErrorElement.Text;
+
+        var expectedErrorMessage = "The specified percentag should be between -10 and infinity.";
+        topErrorText.Should().Be(expectedErrorMessage);
+        fieldErrorText.Should().Be(expectedErrorMessage);
+    }
+
+    [Test]
+    public void ExternalBlazePage_FlightsFromMexicoCityToDublin_ShouldBeAtLeastThree()
+    {
+        driver.Navigate().GoToUrl("https://blazedemo.com");
+        var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(5));
+
+        var fromDropdown = wait.Until(ExpectedConditions.ElementToBeClickable(By.Name("fromPort")));
+        fromDropdown.Click();
+        var mexicoOption = wait.Until(ExpectedConditions.ElementToBeClickable(By.XPath("//select[@name='fromPort']/option[text()='Mexico City']")));
+        mexicoOption.Click();
+
+        var toDropdown = wait.Until(ExpectedConditions.ElementToBeClickable(By.Name("toPort")));
+        toDropdown.Click();
+        var dublinOption = wait.Until(ExpectedConditions.ElementToBeClickable(By.XPath("//select[@name='toPort']/option[text()='Dublin']")));
+        dublinOption.Click();
+
+        var findFlightsButton = driver.FindElement(By.CssSelector("input[type='submit']"));
+        findFlightsButton.Click();
+
+        wait.Until(ExpectedConditions.ElementExists(By.XPath("//table/tbody/tr")));
+        var flightRows = driver.FindElements(By.XPath("//table/tbody/tr"));
+
+        flightRows.Count.Should().BeGreaterThanOrEqualTo(3);
+    }
+
     private bool IsElementPresent(By by)
     {
         try
