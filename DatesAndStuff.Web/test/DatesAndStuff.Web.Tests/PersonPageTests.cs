@@ -103,7 +103,7 @@ public class PersonPageTests
     [TestCase(10)]
     [TestCase(19)]
     [TestCase(-3)]
-    public void Person_SalaryIncrease_ShouldIncrease(double percentage)
+    public void Person_SalaryIncrease_ShouldIncrease(int percentage)
     {
         // Arrange
         driver.Navigate().GoToUrl(BaseURL);
@@ -126,6 +126,49 @@ public class PersonPageTests
         var expectedResult = 5000 * (100 + percentage) / 100;
         salaryAfterSubmission.Should().BeApproximately(expectedResult, 0.001);
     }
+
+    [TestCase(-11)]
+    [TestCase(-13)]
+    [TestCase(-15)]
+    [TestCase(-20)]
+    [TestCase(-19)]
+    [TestCase(-31)]
+    public void Person_SalaryDecreaseUnderTen_ShouldResultErrorMessages(int percentage)
+    {
+        // Arrange
+        driver.Navigate().GoToUrl(BaseURL);
+        driver.FindElement(By.XPath("//*[@data-test='PersonPageNavigation']")).Click();
+
+        var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(5));
+
+        var input = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='SalaryIncreasePercentageInput']")));
+        input.Clear();
+        input.SendKeys(percentage.ToString());
+
+        // Act
+        var submitButton = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='SalaryIncreaseSubmitButton']")));
+        submitButton.Click();
+
+        // Assert
+        /*
+        var salaryLabel = wait.Until(ExpectedConditions.ElementExists(By.XPath("//*[@data-test='DisplayedSalary']")));
+        var salaryAfterSubmission = double.Parse(salaryLabel.Text);
+
+        var expectedResult = 5000 * (100 + percentage) / 100;
+        salaryAfterSubmission.Should().BeApproximately(expectedResult, 0.001);
+        */
+
+        var topErrorElement = wait.Until(ExpectedConditions.ElementExists(By.XPath("//ul[@class='validation-errors']/li[@class='validation-message']")));
+        var topErrorText = topErrorElement.Text;
+
+        var fieldErrorElement = wait.Until(ExpectedConditions.ElementExists(By.XPath("//div[@class='validation-message']")));
+        var fieldErrorText = fieldErrorElement.Text;
+
+        var expectedErrorMessage = "The specified percentag should be between -10 and infinity.";
+        topErrorText.Should().Be(expectedErrorMessage);
+        fieldErrorText.Should().Be(expectedErrorMessage);
+    }
+
     private bool IsElementPresent(By by)
     {
         try
