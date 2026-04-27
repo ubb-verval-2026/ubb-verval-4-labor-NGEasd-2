@@ -170,6 +170,31 @@ public class PersonPageTests
         fieldErrorText.Should().Be(expectedErrorMessage);
     }
 
+    [Test]
+    public void ExternalBlazePage_FlightsFromMexicoCityToDublin_ShouldBeAtLeastThree()
+    {
+        driver.Navigate().GoToUrl("https://blazedemo.com");
+        var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(5));
+
+        var fromDropdown = wait.Until(ExpectedConditions.ElementToBeClickable(By.Name("fromPort")));
+        fromDropdown.Click();
+        var mexicoOption = wait.Until(ExpectedConditions.ElementToBeClickable(By.XPath("//select[@name='fromPort']/option[text()='Mexico City']")));
+        mexicoOption.Click();
+
+        var toDropdown = wait.Until(ExpectedConditions.ElementToBeClickable(By.Name("toPort")));
+        toDropdown.Click();
+        var dublinOption = wait.Until(ExpectedConditions.ElementToBeClickable(By.XPath("//select[@name='toPort']/option[text()='Dublin']")));
+        dublinOption.Click();
+
+        var findFlightsButton = driver.FindElement(By.CssSelector("input[type='submit']"));
+        findFlightsButton.Click();
+
+        wait.Until(ExpectedConditions.ElementExists(By.XPath("//table/tbody/tr")));
+        var flightRows = driver.FindElements(By.XPath("//table/tbody/tr"));
+
+        flightRows.Count.Should().BeGreaterThanOrEqualTo(3);
+    }
+
     private bool IsElementPresent(By by)
     {
         try
